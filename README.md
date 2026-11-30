@@ -5,7 +5,7 @@
 
 Manage Mailcoach email lists, subscribers, campaigns, templates, automation mail and transactional mail using an async client. Hosted Mailcoach and self-hosted API bases are supported.
 
-This package is private and has `publish = false`. Do not publish its source or documentation.
+This package is installed from Git or a local checkout, not crates.io. It has `publish = false`.
 
 ## Support us
 
@@ -55,7 +55,7 @@ The example compiles but does not run in doctests because it needs credentials a
 
 Pass either an installation root or an API base ending in `/api`. Self-hosted subdirectories such as `https://example.com/mailcoach/api` are preserved. Use HTTPS outside local development. Tokens are sent as bearer credentials and redacted from client debug output.
 
-The default `laravel` feature supplies `MailcoachConfig` and `service_provider()` using native framework registration and the private package-tools crate. Set `default-features = false` for the standalone client. The import remains `spatie_mailcoach_sdk`. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
+The default `laravel` feature supplies `MailcoachConfig` and `service_provider()` using native framework registration and the package-tools crate. Set `default-features = false` for the standalone client. The import remains `spatie_mailcoach_sdk`. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
 
 ## Failures and safety
 

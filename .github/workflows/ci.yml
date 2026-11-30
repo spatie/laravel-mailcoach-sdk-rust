@@ -30,13 +30,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependencies
+      - name: Authenticate dependency reads when configured
+        if: env.GH_TOKEN != ''
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.SPATIE_GITHUB_TOKEN }}
-        run: |
-          test -n "$GH_TOKEN" || { echo 'Missing SPATIE_GITHUB_TOKEN repository secret'; exit 1; }
-          gh auth setup-git
+        run: gh auth setup-git
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -69,13 +66,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependencies
+      - name: Authenticate dependency reads when configured
+        if: env.GH_TOKEN != ''
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.SPATIE_GITHUB_TOKEN }}
-        run: |
-          test -n "$GH_TOKEN" || { echo 'Missing SPATIE_GITHUB_TOKEN repository secret'; exit 1; }
-          gh auth setup-git
+        run: gh auth setup-git
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: 1.99.0
@@ -96,13 +90,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Authenticate private dependencies
+      - name: Authenticate dependency reads when configured
+        if: env.GH_TOKEN != ''
         shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.SPATIE_GITHUB_TOKEN }}
-        run: |
-          test -n "$GH_TOKEN" || { echo 'Missing SPATIE_GITHUB_TOKEN repository secret'; exit 1; }
-          gh auth setup-git
+        run: gh auth setup-git
       - uses: dtolnay/rust-toolchain@stable
       - name: Configure template sample
         if: hashFiles('configure.py') != ''

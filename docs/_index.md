@@ -1,6 +1,6 @@
 ---
 title: v1
-slogan: {{description_quoted}}
-githubUrl: https://github.com/{{owner}}/{{repository}}
+slogan: "Work with the Mailcoach API from Rust"
+githubUrl: https://github.com/spatie/laravel-mailcoach-sdk-rust
 branch: main
 ---

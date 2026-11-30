@@ -1,27 +1,15 @@
-# {{description}}
+# Work with the Mailcoach API from Rust
 
-[![Latest version on crates.io](https://img.shields.io/crates/v/{{crate_name}}.svg?style=flat-square)](https://crates.io/crates/{{crate_name}})
-[![Tests](https://img.shields.io/github/actions/workflow/status/{{owner}}/{{repository}}/ci.yml?branch=main&style=flat-square)](https://github.com/{{owner}}/{{repository}}/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/{{owner}}/{{repository}}/blob/main/LICENSE.md)
-[![Total downloads](https://img.shields.io/crates/d/{{crate_name}}.svg?style=flat-square)](https://crates.io/crates/{{crate_name}})
+[![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-mailcoach-sdk-rust/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-mailcoach-sdk-rust/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/LICENSE.md)
 
-<!--delete-->
----
-Use this template to create a Rust package:
+Create subscribers, browse campaigns, fetch their web-view HTML, and create newsletter drafts using an async Rust client. Hosted Mailcoach and self-hosted API bases are supported.
 
-1. Press the "Use this template" button to create a new repository with this skeleton's contents.
-2. Run `python3 configure.py` (Windows: `py -3 configure.py`) to replace the placeholders and remove the template-only files.
-3. Have fun creating your package.
-
-Requires Python 3.11+ for configuration and [Rust](https://rustup.rs/) 1.89+ for the library. See [SKELETON.md](SKELETON.md) for template maintenance and non-interactive use.
-
----
-<!--/delete-->
-{{description}}
+This package is private and has `publish = false`. Do not publish its source or documentation.
 
 ## Support us
 
-[<img src="https://spatie.be/github-ad-image/{{repository}}.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/{{repository}})
+[<img src="https://spatie.be/github-ad-image/laravel-mailcoach-sdk-rust.jpg" alt="Support Spatie's open source work" width="419px" />](https://spatie.be/github-ad-click/laravel-mailcoach-sdk-rust)
 
 We invest a lot of resources into creating [best in class open source packages](https://spatie.be/open-source). You can support us by [buying one of our paid products](https://spatie.be/open-source/support-us).
 
@@ -29,28 +17,53 @@ We highly appreciate you sending us a postcard from your hometown, mentioning wh
 
 ## Installation
 
-Requires Rust 1.89 or newer. Once the crate is published:
-
-```sh
-cargo add {{crate_name}}
-```
-
-Before publication, use a path dependency from a neighboring application:
+Requires Rust 1.99 or newer and a Tokio runtime for HTTP operations. Use a local path dependency:
 
 ```toml
 [dependencies]
-{{crate_name}} = { path = "../{{repository}}" }
+spatie-mailcoach-sdk = { path = "../laravel-mailcoach-sdk-rust" }
 ```
 
 ## Usage
 
-```rust
-use {{crate_import}}::greet;
+```rust,no_run
+use spatie_mailcoach_sdk::{CreateSubscriber, ListOptions, Mailcoach};
+# async fn example() -> Result<(), Box<dyn std::error::Error>> {
+let client = Mailcoach::new(
+    &std::env::var("MAILCOACH_API_TOKEN")?,
+    "https://example.mailcoach.app",
+)?;
 
-assert_eq!(greet("Freek"), "Hello, Freek!");
+let subscriber = client
+    .create_subscriber("audience-list-uuid", &CreateSubscriber::new("reader@example.com"))
+    .await?;
+
+let mut page = client.campaigns(&ListOptions::default()).await?;
+loop {
+    for campaign in &page.data {
+        println!("{}: {}", campaign.uuid, campaign.name);
+    }
+    let Some(next) = client.next_page(&page).await? else { break };
+    page = next;
+}
+# let _ = subscriber;
+# Ok(())
+# }
 ```
 
-See the [usage guide](https://github.com/{{owner}}/{{repository}}/blob/main/docs/usage.md).
+The example compiles but does not run in doctests because it needs credentials and creates a subscriber. All HTTP tests use synthetic local fixtures.
+
+Pass either an installation root or an API base ending in `/api`. Self-hosted subdirectories such as `https://example.com/mailcoach/api` are preserved. Use HTTPS outside local development. Tokens are sent as bearer credentials and redacted from client debug output.
+
+The default `laravel` feature supplies `MailcoachConfig` and `MailcoachServiceProvider` using `laravel-rust =0.1.0`. Set `default-features = false` for the standalone client. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
+
+## Failures and safety
+
+`Error` distinguishes invalid configuration, transport failures, invalid successful JSON, and HTTP API failures. `ApiError` retains the HTTP status, typed category, validation messages, original body, and `Retry-After` header. Bodies can contain personal data; do not log them indiscriminately.
+
+Requests time out after 30 seconds by default. Redirects are not followed. Pagination links must stay on the configured origin and inside its API path. The SDK does not retry requests automatically. Creating a campaign only creates a draft; no sending or scheduling operation is exposed.
+
+The typed API covers subscriber creation, lookup, pagination, tags and subscription-state changes, plus campaign pagination, details and draft creation. It does not claim to cover every Mailcoach endpoint.
 
 ## Testing
 
@@ -59,27 +72,27 @@ cargo test --locked --all-targets --all-features
 cargo test --locked --doc --all-features
 ```
 
-See [all quality checks](https://github.com/{{owner}}/{{repository}}/blob/main/docs/testing.md). The README and Markdown guides are tested by rustdoc, including setup on hidden `# ` lines.
+See [all quality checks](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/docs/testing.md). The README and Markdown guides are tested by rustdoc, including setup on hidden `# ` lines.
 
 ## Changelog
 
-See [CHANGELOG.md](https://github.com/{{owner}}/{{repository}}/blob/main/CHANGELOG.md).
+See [CHANGELOG.md](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/CHANGELOG.md).
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/{{owner}}/{{repository}}/blob/main/CONTRIBUTING.md) and the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
+See [CONTRIBUTING.md](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/CONTRIBUTING.md) and the [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/).
 
 Using an AI coding agent? Load Apollo's [rust-best-practices skill](https://github.com/apollographql/skills/tree/main/skills/rust-best-practices) when writing or reviewing code in this package.
 
 ## Security Vulnerabilities
 
-Report vulnerabilities privately using the instructions in [SECURITY.md](https://github.com/{{owner}}/{{repository}}/blob/main/SECURITY.md).
+Report vulnerabilities privately using the instructions in [SECURITY.md](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/SECURITY.md).
 
 ## Credits
 
-- [{{author_name}}](https://github.com/{{author_username}})
-- [All contributors](https://github.com/{{owner}}/{{repository}}/graphs/contributors)
+- [Freek Van der Herten](https://github.com/freekmurze)
+- [All contributors](https://github.com/spatie/laravel-mailcoach-sdk-rust/graphs/contributors)
 
 ## License
 
-The MIT License (MIT). See [LICENSE.md](https://github.com/{{owner}}/{{repository}}/blob/main/LICENSE.md).
+The MIT License (MIT). See [LICENSE.md](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/LICENSE.md).

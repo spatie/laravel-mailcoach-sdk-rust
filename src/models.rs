@@ -5,6 +5,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod resources;
+pub use resources::*;
+
 /// A Mailcoach campaign. Unmodeled server fields remain available in `extra`.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Campaign {
@@ -61,6 +64,12 @@ impl Subscriber {
     #[must_use]
     pub fn is_subscribed(&self) -> bool {
         self.subscribed_at.is_some() && self.unsubscribed_at.is_none()
+    }
+
+    /// Whether neither confirmation nor unsubscription has occurred.
+    #[must_use]
+    pub fn is_unconfirmed(&self) -> bool {
+        self.subscribed_at.is_none() && self.unsubscribed_at.is_none()
     }
 }
 

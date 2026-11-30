@@ -57,7 +57,11 @@ impl Transport {
         );
         let client = Client::builder()
             .default_headers(headers)
-            .user_agent(concat!("spatie-mailcoach-sdk/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!(
+                env!("CARGO_PKG_NAME"),
+                "/",
+                env!("CARGO_PKG_VERSION")
+            ))
             .timeout(timeout)
             // A redirect must not change a write's meaning or forward credentials.
             .redirect(reqwest::redirect::Policy::none())
@@ -125,7 +129,7 @@ impl Transport {
         Ok(())
     }
 
-    async fn request(
+    pub(crate) async fn request(
         &self,
         method: Method,
         url: Url,

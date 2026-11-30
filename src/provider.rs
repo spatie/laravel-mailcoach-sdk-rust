@@ -1,10 +1,7 @@
 use std::fmt;
 
-use laravel::{
-    config::{Config, Env},
-    container::Registrar,
-    foundation::ServiceProvider,
-};
+use laravel::foundation::ServiceProvider;
+use spatie_package_tools::Package;
 
 use crate::Mailcoach;
 
@@ -31,22 +28,19 @@ impl fmt::Debug for MailcoachConfig {
 /// Defaults read `MAILCOACH_API_TOKEN` and `MAILCOACH_ENDPOINT`. Application config
 /// can replace [`MailcoachConfig`] before registration. Invalid settings fail on
 /// service resolution rather than producing an unusable client.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct MailcoachServiceProvider;
-
-impl ServiceProvider for MailcoachServiceProvider {
-    fn config(&self, config: &mut Config, env: &Env) {
-        config.set(MailcoachConfig {
-            api_token: env.get("MAILCOACH_API_TOKEN").unwrap_or_default(),
-            endpoint: env.get("MAILCOACH_ENDPOINT").unwrap_or_default(),
-        });
-    }
-
-    fn register(&self, app: &mut Registrar) {
-        app.singleton(|app| async move {
-            let config = app.config().section::<MailcoachConfig>();
-            Mailcoach::new(&config.api_token, &config.endpoint)
-                .map_err(|error| laravel::Error::new(500, error))
-        });
-    }
+pub fn service_provider() -> impl ServiceProvider {
+    Package::new("mailcoach-sdk")
+        .config(|config, env| {
+            config.set(MailcoachConfig {
+                api_token: env.get("MAILCOACH_API_TOKEN").unwrap_or_default(),
+                endpoint: env.get("MAILCOACH_ENDPOINT").unwrap_or_default(),
+            });
+        })
+        .register(|app| {
+            app.singleton(|app| async move {
+                let config = app.config().section::<MailcoachConfig>();
+                Mailcoach::new(&config.api_token, &config.endpoint)
+                    .map_err(|error| laravel::Error::new(500, error))
+            });
+        })
 }

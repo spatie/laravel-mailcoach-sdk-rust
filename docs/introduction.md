@@ -3,7 +3,7 @@ title: Introduction
 weight: 1
 ---
 
-Create subscribers and newsletter drafts, and read paginated campaign data from Mailcoach.
+Manage email lists, subscribers, campaigns, templates, automation mail and transactional mail through the Mailcoach API.
 
 ```rust
 # use spatie_mailcoach_sdk::Mailcoach;
@@ -16,6 +16,6 @@ assert_eq!(client.endpoint(), "https://example.mailcoach.app/api/");
 
 Construction validates configuration without contacting the installation. HTTP operations are asynchronous and return typed errors. Unknown response fields remain available on resources through their `extra` map.
 
-This is a private, unpublished package. Its documentation must remain private too.
+Install this package from Git or a local checkout. It is not published to crates.io.
 
 Continue with [installation](installation-and-setup.md) and [usage](usage.md).

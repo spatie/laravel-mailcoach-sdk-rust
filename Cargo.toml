@@ -1,5 +1,5 @@
 [package]
-name = "spatie-mailcoach-sdk"
+name = "spatie-laravel-mailcoach-sdk"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
@@ -13,7 +13,11 @@ keywords = ["spatie", "mailcoach", "email"]
 categories = ["api-bindings", "web-programming::http-client"]
 include = ["/src/", "/tests/*.rs", "/build.rs", "/docs/", "/README.md", "/LICENSE.md", "/CHANGELOG.md", "/CONTRIBUTING.md", "/SECURITY.md", "/Cargo.lock"]
 
+[lib]
+name = "spatie_mailcoach_sdk"
+
 [dependencies]
+spatie-laravel-package-tools = { git = "https://github.com/spatie/laravel-package-tools-rust", rev = "f5a00d0986f79b9270a9269739f67baa942b23e1", optional = true }
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 serde = { version = "1", features = ["derive"] }
@@ -23,7 +27,7 @@ url = "2"
 
 [features]
 default = ["laravel"]
-laravel = ["dep:laravel"]
+laravel = ["dep:laravel", "dep:spatie-laravel-package-tools"]
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

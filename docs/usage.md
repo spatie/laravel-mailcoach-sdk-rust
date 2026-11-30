@@ -48,7 +48,7 @@ loop {
 
 `ListOptions` accepts `page`, `per_page`, `sort`, and server filter names. Filters use the `filter[name]` convention and are URL-encoded once. Allowed filters and sorts depend on the endpoint and Mailcoach version. Unset values use server defaults.
 
-`Page` exposes `data`, `links`, and `meta`. `next_page` follows the server's absolute, root-relative, or API-base-relative next URL, preserving its query parameters. A missing next link ends iteration. Links outside the configured origin or API path fail before credentials are sent. Fix a self-hosted installation's public URL configuration if it returns links on a different origin.
+`Page` exposes `data`, `links`, and `meta`. `next_page` and `previous_page` follow the server's absolute, root-relative, or API-base-relative navigation URL, preserving its query parameters. A missing link returns `None`. Links outside the configured origin or API path fail before credentials are sent. Fix a self-hosted installation's public URL configuration if it returns links on a different origin.
 
 Campaign status is a string so new statuses remain readable. Timestamps remain server strings rather than imposing a date format on different installations. Nullable HTML and timestamp fields use `Option<String>`. Additional resource fields are retained in `extra`.
 
@@ -74,7 +74,50 @@ let campaign = client.create_campaign(&draft).await?;
 # }
 ```
 
-Use `html` instead of template fields when supplying HTML directly. The installation validates template fields and sender settings. Creating a campaign does not send or schedule it. This SDK has no send or schedule method.
+Use `html` instead of template fields when supplying HTML directly. The installation validates template fields and sender settings. Creating a campaign does not send or schedule it. Call `send_test(uuid, &["reader@example.com"])` for a test or `send(uuid)` to send deliberately.
+
+## Manage resources
+
+All create and update methods accept serializable application structs or JSON objects. Partial updates send exactly the supplied attributes. Subscribers use PATCH; other resource updates use PUT.
+
+- Lists: `email_lists(options)`, `email_list(uuid)`, `create_email_list(attributes)`, `update_email_list(uuid, attributes)`, `delete_email_list(uuid)`.
+- List tags: `add_tag_to_email_list(list, attributes)`, `update_tag_on_email_list(list, tag, attributes)`, `delete_tag_from_email_list(list, tag)`.
+- Subscribers: `update_subscriber(uuid, attributes)`, `delete_subscriber(uuid)`, `confirm_subscriber(uuid)`, `resend_confirmation(uuid)` supplement the methods above. `unsubscribe_email(list, email)` unsubscribes by address. `Subscriber::is_unconfirmed()` checks pending confirmation.
+- Campaigns: `update_campaign(uuid, attributes)`, `delete_campaign(uuid)`, `send_test(uuid, emails)`, `send(uuid)`. Test recipient slices are sent as one comma-separated string.
+- Reports: `campaign_opens`, `campaign_clicks`, `campaign_bounces`, and `campaign_unsubscribes` take a campaign UUID and list options and return typed pages.
+- Templates: `templates(options)`, `template(uuid)`, `create_template(attributes)`, `update_template(uuid, attributes)`, `delete_template(uuid)`.
+- Automation mail: `automation_mails(options)`, `automation_mail(uuid)`, `create_automation_mail(attributes)`, `update_automation_mail(uuid, attributes)`, `delete_automation_mail(uuid)`. `trigger_automation(uuid, subscriber_uuids)` triggers an automation for the selected subscribers.
+- Transactional mail: `transactional_mails(options)`, `transactional_mail(uuid)`, `transactional_mail_templates(options)`, `transactional_mail_template(uuid)`.
+
+Returned values are serializable data, not active records. To save changed resource fields, pass them to the appropriate client update method. Unknown fields round-trip through `extra`. Use explicit request objects to avoid sending read-only server fields.
+
+## Send a transactional template
+
+```rust,no_run
+# use spatie_mailcoach_sdk::{Mailcoach, Error};
+# async fn example(client: &Mailcoach) -> Result<(), Error> {
+client.send_transaction_mail(&serde_json::json!({
+    "mail_name": "receipt",
+    "from": "sender@example.com",
+    "to": "reader@example.com",
+    "replacements": {"name": "Reader"},
+    "attachments": [{
+        "name": "receipt.txt", "content": "aGVsbG8=",
+        "content_type": "text/plain", "content_id": null
+    }],
+    "store": false
+})).await?;
+# Ok(())
+# }
+```
+
+Optional fields include `subject`, `cc`, `bcc`, `reply_to`, and `fake`. Supply attachment content as base64. A `false` option is sent unchanged, not omitted. The SDK does not queue messages locally or retry sends.
+
+## Custom endpoints
+
+`get(uri)`, `post(uri, payload)`, `put(uri, payload)`, `patch(uri, payload)`, and `delete(uri, optional_payload)` expose endpoints not covered by a typed method. `request(Method, uri, optional_payload)` accepts a method directly. Use API-relative URIs such as `templates?filter[name]=receipt`. Absolute URIs must remain inside the configured API origin and path, even for writes.
+
+These methods return JSON values, or strings for non-JSON and empty success bodies. Typed resource methods still reject malformed JSON. All methods share authentication, timeouts, error classification, and the no-retry policy.
 
 ## Handle failures
 

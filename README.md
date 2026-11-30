@@ -3,7 +3,7 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/spatie/laravel-mailcoach-sdk-rust/ci.yml?branch=main&style=flat-square)](https://github.com/spatie/laravel-mailcoach-sdk-rust/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](https://github.com/spatie/laravel-mailcoach-sdk-rust/blob/main/LICENSE.md)
 
-Create subscribers, browse campaigns, fetch their web-view HTML, and create newsletter drafts using an async Rust client. Hosted Mailcoach and self-hosted API bases are supported.
+Manage Mailcoach email lists, subscribers, campaigns, templates, automation mail and transactional mail using an async client. Hosted Mailcoach and self-hosted API bases are supported.
 
 This package is private and has `publish = false`. Do not publish its source or documentation.
 
@@ -21,7 +21,7 @@ Requires Rust 1.99 or newer and a Tokio runtime for HTTP operations. Use a local
 
 ```toml
 [dependencies]
-spatie-mailcoach-sdk = { path = "../laravel-mailcoach-sdk-rust" }
+spatie-laravel-mailcoach-sdk = { path = "../laravel-mailcoach-sdk-rust" }
 ```
 
 ## Usage
@@ -55,15 +55,24 @@ The example compiles but does not run in doctests because it needs credentials a
 
 Pass either an installation root or an API base ending in `/api`. Self-hosted subdirectories such as `https://example.com/mailcoach/api` are preserved. Use HTTPS outside local development. Tokens are sent as bearer credentials and redacted from client debug output.
 
-The default `laravel` feature supplies `MailcoachConfig` and `MailcoachServiceProvider` using `laravel-rust =0.1.0`. Set `default-features = false` for the standalone client. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
+The default `laravel` feature supplies `MailcoachConfig` and `service_provider()` using native framework registration and the private package-tools crate. Set `default-features = false` for the standalone client. The import remains `spatie_mailcoach_sdk`. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
 
 ## Failures and safety
 
 `Error` distinguishes invalid configuration, transport failures, invalid successful JSON, and HTTP API failures. `ApiError` retains the HTTP status, typed category, validation messages, original body, and `Retry-After` header. Bodies can contain personal data; do not log them indiscriminately.
 
-Requests time out after 30 seconds by default. Redirects are not followed. Pagination links must stay on the configured origin and inside its API path. The SDK does not retry requests automatically. Creating a campaign only creates a draft; no sending or scheduling operation is exposed.
+Requests time out after 30 seconds by default. Redirects are not followed. Pagination links must stay on the configured origin and inside its API path. The SDK does not retry requests automatically. Creating a campaign only creates a draft. Sending requires an explicit `send`, `send_test`, or `send_transaction_mail` call.
 
-The typed API covers subscriber creation, lookup, pagination, tags and subscription-state changes, plus campaign pagination, details and draft creation. It does not claim to cover every Mailcoach endpoint.
+The client provides:
+
+- Email list CRUD, list tags, and unsubscription by email.
+- Subscriber CRUD, email lookup, confirmation, confirmation resend, resubscription, unsubscription, and tags.
+- Campaign CRUD, test sends, sending, opens, clicks, bounces, and unsubscribes.
+- Template CRUD and automation-mail CRUD with automation triggers.
+- Transactional mail and template retrieval, plus named-template sending with attachments and replacements.
+- Filters, ordering, page metadata, and forward/backward pagination.
+
+Write methods accept any `Serialize` value, including application request structs and `serde_json::json!` objects. Resources retain unknown attributes in `extra`. Resource updates and deletes are explicit client methods, not hidden network calls attached to data objects.
 
 ## Testing
 

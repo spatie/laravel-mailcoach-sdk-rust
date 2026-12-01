@@ -148,7 +148,7 @@ match client.campaign("campaign-uuid").await {
 
 API errors retain their status, classification, message, field validation errors, original body bytes and optional `Retry-After`. The header can contain seconds or an HTTP date. Error display includes only the status; debug output includes the body and may expose personal data.
 
-Connection and timeout failures use `Error::Transport`. Invalid successful JSON uses `Error::Decode`, rather than silently returning empty records. The SDK does not retry requests or follow redirects. If a write times out, its server-side outcome may be unknown. Do not retry a subscriber or draft creation blindly.
+Connection and timeout failures use `Error::Transport` for standalone clients and `Error::LaravelTransport` for native clients. Invalid successful JSON uses `Error::Decode`, rather than silently returning empty records. The SDK does not retry requests or follow redirects. If a write times out, its server-side outcome may be unknown. Do not retry a subscriber or draft creation blindly.
 
 - Requests have a 30-second total timeout. Use `Mailcoach::with_timeout(token, endpoint, duration)` to change it. Zero is rejected at construction.
 - Match `Error::Config(ConfigError::MissingToken | ConfigError::InvalidToken | ConfigError::InvalidEndpoint | ConfigError::InvalidTimeout)` to handle configuration failures without parsing text.

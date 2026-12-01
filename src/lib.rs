@@ -54,6 +54,18 @@ impl Mailcoach {
         })
     }
 
+    /// Uses a dedicated native HTTP client, including Laravel's HTTP fakes and tracing.
+    /// Sending requests requires an active application scope. Redirects and retries are disabled.
+    ///
+    /// # Errors
+    /// Returns [`Error::Config`] for an invalid token, endpoint or zero timeout.
+    #[cfg(feature = "laravel")]
+    pub fn with_laravel(api_token: &str, endpoint: &str, timeout: Duration) -> Result<Self, Error> {
+        Ok(Self {
+            transport: Transport::laravel(api_token, endpoint, timeout)?,
+        })
+    }
+
     /// Normalized API base, ending in `/api/`.
     #[must_use]
     pub fn endpoint(&self) -> &str {

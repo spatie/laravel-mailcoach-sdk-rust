@@ -40,8 +40,12 @@ pub fn service_provider() -> impl ServiceProvider {
         .register(|app| {
             app.singleton(|app| async move {
                 let config = app.config().section::<MailcoachConfig>();
-                Mailcoach::new(&config.api_token, &config.endpoint)
-                    .map_err(|error| laravel::Error::new(500, error))
+                Mailcoach::with_laravel(
+                    &config.api_token,
+                    &config.endpoint,
+                    std::time::Duration::from_secs(30),
+                )
+                .map_err(|error| laravel::Error::new(500, error))
             });
         })
 }

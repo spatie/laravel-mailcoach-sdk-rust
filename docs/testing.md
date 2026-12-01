@@ -3,7 +3,45 @@ title: Testing
 weight: 5
 ---
 
-## Fake Mailcoach
+## Native HTTP fake
+
+Clients resolved from `service_provider()` and clients constructed with `Mailcoach::with_laravel` use Laravel's HTTP fake. Run them inside the application's scope. This example uses synthetic Mailcoach data for a `spatie.be` installation and never contacts that host:
+
+```rust
+# #[cfg(feature = "laravel")]
+# fn example() {
+# tokio::runtime::Runtime::new().unwrap().block_on(async {
+use laravel::http::client;
+use serde_json::json;
+use spatie_mailcoach_sdk::Mailcoach;
+use std::time::Duration;
+
+let app = laravel::Application::configure()
+    .for_testing(env!("CARGO_MANIFEST_DIR"))
+    .create();
+app.boot().await.unwrap();
+app.scope(async || {
+    let http = client::fake()
+        .with("https://mailcoach.spatie.be/api/campaigns/newsletter", json!({
+            "data": {"uuid":"newsletter", "name":"Spatie news", "status":"draft"}
+        }))
+        .prevent_stray_requests();
+    let sdk = Mailcoach::with_laravel(
+        "test-token", "https://mailcoach.spatie.be", Duration::from_secs(30),
+    ).unwrap();
+
+    assert_eq!(sdk.campaign("newsletter").await.unwrap().name, "Spatie news");
+    http.assert_sent_count(1);
+}).await;
+# });
+# }
+# #[cfg(feature = "laravel")]
+# example();
+```
+
+Use `client::failed_connection()` to test transport failures. A native transport failure is `Error::LaravelTransport`; HTTP rejections retain the same `Error::Api` fields as standalone mode. Fakes still execute retry logic, so request counts verify that a write is attempted only once.
+
+## Standalone loopback fixtures
 
 1. Add `wiremock = "0.6"` and Tokio with `macros` and `rt-multi-thread` to your dev dependencies.
 2. Start an isolated loopback server and pass its URL to the client.
@@ -32,7 +70,7 @@ assert_eq!(campaign.name, "Rust news");
 # });
 ```
 
-The SDK uses reqwest, so the framework HTTP fake does not intercept its requests. Always use the loopback server URL in tests. In the mailer package, use the framework HTTP fake or `mail::fake()` instead. Mailcoach's `fake` payload option still contacts its server and must not be used as a local fake.
+`Mailcoach::new` and `Mailcoach::with_timeout` use standalone Reqwest, so the framework HTTP fake does not intercept them. Always use the loopback server URL for those constructors in tests. Mailcoach's `fake` payload option still contacts its server and must not be used as a local fake.
 
 ## Quality checks
 
@@ -72,4 +110,4 @@ CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks
 
 The HTTP tests start loopback fixture servers and check methods, paths, authentication, JSON payloads, pagination, errors and timeouts. Every resource endpoint has a loopback contract check. Provider tests use `#[laravel::test]` and check singleton resolution, isolated SDK environment defaults, application config, binding overrides and lazy errors. No real API credentials are needed and no production API requests are made.
 
-Version 0.1.0 and package-tools 0.1.0 are published on crates.io. Run `cargo package --locked` to verify a local archive without publishing it. No GitHub token is needed to install the dependencies.
+Run `cargo package --locked` to verify a local archive without publishing it. No GitHub token is needed to install the dependencies.

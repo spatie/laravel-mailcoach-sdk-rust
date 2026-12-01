@@ -36,6 +36,27 @@ You can install the package with Cargo:
 cargo add spatie-laravel-mailcoach-sdk
 ```
 
+The default `laravel` feature includes framework integration. Register the provider in your application's `src/app.rs` to use a lazy native HTTP client:
+
+```rust
+# #[cfg(feature = "laravel")]
+# fn example() {
+use spatie_mailcoach_sdk::{MailcoachConfig, service_provider};
+
+let app = laravel::Application::configure()
+    .with_providers(|providers| { providers.add(service_provider()); })
+    .with_config(|config, _| {
+        config.section_mut::<MailcoachConfig>().endpoint = "https://example.mailcoach.app".into();
+    })
+    .create();
+# let _ = app;
+# }
+# #[cfg(feature = "laravel")]
+# example();
+```
+
+Set `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT` in your application secrets. Inject `Mailcoach` into handlers and send requests inside the application's scope. Application config and `with_services` bindings override the provider defaults. The direct `Mailcoach::new` example above remains standalone; use `default-features = false` to omit Laravel entirely.
+
 ## Testing
 
 ```sh

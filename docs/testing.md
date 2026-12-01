@@ -110,4 +110,8 @@ CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks
 
 The HTTP tests start loopback fixture servers and check methods, paths, authentication, JSON payloads, pagination, errors and timeouts. Every resource endpoint has a loopback contract check. Provider tests use `#[laravel::test]` and check singleton resolution, isolated SDK environment defaults, application config, binding overrides and lazy errors. No real API credentials are needed and no production API requests are made.
 
+Provider tests share a `configure() -> laravel::foundation::ApplicationBuilder` helper that calls `Application::configure().for_testing(env!("CARGO_MANIFEST_DIR"))` and registers the provider. Each test creates its own application; no booted application is shared. This supplies testing mode, a fresh encryption key and in-memory defaults for unset services. Tests with invalid SDK settings boot successfully and fail only when resolving `Mailcoach`.
+
+Set fixture variables with `with_env` or `with_envs`. Calling `replace_env` after `for_testing` discards its testing environment and generated defaults.
+
 Run `cargo package --locked` to verify a local archive without publishing it. No GitHub token is needed to install the dependencies.

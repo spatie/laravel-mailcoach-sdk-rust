@@ -11,6 +11,14 @@ use wiremock::{
     matchers::{header, path},
 };
 
+fn configure() -> laravel::foundation::ApplicationBuilder {
+    laravel::Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+}
+
 #[laravel::test]
 async fn resolves_singleton_with_application_configuration_and_makes_authenticated_request() {
     let server = MockServer::start().await;
@@ -25,10 +33,7 @@ async fn resolves_singleton_with_application_configuration_and_makes_authenticat
         .mount(&server)
         .await;
     let endpoint = server.uri();
-    let app = laravel::Application::configure()
-        .with_providers(|providers| {
-            providers.add(service_provider());
-        })
+    let app = configure()
         .with_config(move |config, _| {
             config.set(MailcoachConfig {
                 api_token: "framework-fixture-token".into(),
@@ -53,10 +58,7 @@ async fn resolves_singleton_with_application_configuration_and_makes_authenticat
 
 #[laravel::test]
 async fn invalid_configuration_fails_resolution_instead_of_registering_a_dummy_client() {
-    let app = laravel::Application::configure()
-        .with_providers(|providers| {
-            providers.add(service_provider());
-        })
+    let app = configure()
         .with_config(|config, _| {
             config.set(MailcoachConfig {
                 api_token: String::new(),
@@ -65,6 +67,7 @@ async fn invalid_configuration_fails_resolution_instead_of_registering_a_dummy_c
         })
         .create();
 
+    app.boot().await.unwrap();
     let result = app
         .scope(async || laravel::resolve::<Mailcoach>().await)
         .await;
@@ -75,14 +78,11 @@ async fn invalid_configuration_fails_resolution_instead_of_registering_a_dummy_c
 async fn environment_defaults_are_loaded_and_application_binding_can_override_the_client() {
     let server = MockServer::start().await;
     let endpoint = server.uri();
-    let app = laravel::Application::configure()
+    let app = configure()
         .with_env("MAILCOACH_API_TOKEN", "env-token")
         .with_env("MAILCOACH_API_ENDPOINT", &endpoint)
         .with_env("MAILCOACH_TOKEN", "mailer-only-token")
         .with_env("MAILCOACH_DOMAIN", "mailer.example.test")
-        .with_providers(|providers| {
-            providers.add(service_provider());
-        })
         .with_services(move |bindings| {
             bindings
                 .instance(Mailcoach::new("custom-token", &format!("{endpoint}/custom")).unwrap());
@@ -113,18 +113,14 @@ async fn provider_uses_sdk_credentials_and_endpoint_for_requests() {
         .expect(1)
         .mount(&server)
         .await;
-    let app = laravel::Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .replace_env(laravel::config::Env::from_iter([
+    let app = configure()
+        .with_envs([
             ("MAILCOACH_API_TOKEN", "sdk-env-token"),
             ("MAILCOACH_API_ENDPOINT", server.uri().as_str()),
             ("MAILCOACH_TOKEN", "mailer-only-token"),
             ("MAILCOACH_DOMAIN", "mailer.example.test"),
             ("MAILCOACH_ENDPOINT", "http://127.0.0.1:9/obsolete"),
-        ]))
-        .with_providers(|providers| {
-            providers.add(service_provider());
-        })
+        ])
         .create();
 
     app.scope(async || {
@@ -138,11 +134,7 @@ async fn provider_uses_sdk_credentials_and_endpoint_for_requests() {
 }
 
 fn application() -> laravel::Application {
-    laravel::Application::configure()
-        .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_providers(|providers| {
-            providers.add(service_provider());
-        })
+    configure()
         .with_config(|config, _| {
             config.set(MailcoachConfig {
                 api_token: "native-test-token".into(),

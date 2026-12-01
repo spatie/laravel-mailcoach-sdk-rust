@@ -2,6 +2,11 @@
 
 All notable changes to `spatie-laravel-mailcoach-sdk` will be documented in this file.
 
+## 0.1.2 - 2026-12-01
+
+- Create every provider test application with native testing defaults, preserve them when setting fixture variables, and verify that invalid SDK settings do not fail application boot.
+- Document explicit provider registration, individual config overrides and lazy binding replacements in the README and v1 guides. Native and standalone client APIs are unchanged.
+
 ## 0.1.1 - 2026-12-01
 
 - Add `Mailcoach::with_laravel` and use its dedicated native HTTP client in the provider, including Laravel HTTP fakes, logging and tracing.

@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use spatie_mailcoach_sdk::{
-    ApiErrorKind, Campaign, CreateCampaign, CreateSubscriber, Error, ListOptions, Mailcoach, Page,
+    ApiErrorKind, Campaign, ConfigError, CreateCampaign, CreateSubscriber, Error, ListOptions,
+    Mailcoach, Page,
 };
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
@@ -19,7 +20,7 @@ fn subscriber() -> Value {
     json!({"uuid":"subscriber-1", "email_list_uuid":"list-1", "email":"reader+rust@example.com", "subscribed_at":null, "unsubscribed_at":null, "tags":[]})
 }
 
-fn page(data: Vec<Value>, number: u64, next: Option<&str>) -> Value {
+fn page(data: &[Value], number: u64, next: Option<&str>) -> Value {
     json!({"data":data, "links":{"first":null,"last":null,"prev":null,"next":next}, "meta":{"current_page":number,"total":3,"per_page":2,"last_page":2}})
 }
 
@@ -89,8 +90,9 @@ async fn walks_all_campaign_pages_and_fetches_full_details() {
         .and(query_param("filter[status]", "sent"))
         .and(query_param("sort", "-sent"))
         .and(query_param("per_page", "2"))
+        .and(query_param("page", "1"))
         .respond_with(ResponseTemplate::new(200).set_body_json(page(
-            vec![
+            &[
                 campaign("other", "Other newsletter"),
                 campaign("first", "freek.dev newsletter #12"),
             ],
@@ -106,7 +108,7 @@ async fn walks_all_campaign_pages_and_fetches_full_details() {
         .and(query_param("filter[status]", "sent"))
         .and(query_param("sort", "-sent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(page(
-            vec![campaign("older", "freek.dev newsletter #11")],
+            &[campaign("older", "freek.dev newsletter #11")],
             2,
             None,
         )))
@@ -123,11 +125,12 @@ async fn walks_all_campaign_pages_and_fetches_full_details() {
         .mount(&server)
         .await;
     let client = Mailcoach::new("fixture-token", &server.uri()).unwrap();
-    let options = ListOptions {
-        per_page: Some(2),
-        sort: Some("-sent".into()),
-        ..ListOptions::default().filter("status", "sent")
-    };
+    let options = ListOptions::default()
+        .page(1)
+        .per_page(2)
+        .sort("-sent")
+        .filter("status", "draft")
+        .filter("status", "sent");
 
     let first = client.campaigns(&options).await.unwrap();
     assert_eq!(
@@ -190,14 +193,14 @@ async fn finds_email_without_double_encoding_and_distinguishes_absence() {
     Mock::given(method("GET"))
         .and(path("/api/email-lists/list-1/subscribers"))
         .and(query_param("filter[email]", "reader+rust@example.com"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(page(vec![subscriber()], 1, None)))
+        .respond_with(ResponseTemplate::new(200).set_body_json(page(&[subscriber()], 1, None)))
         .expect(1)
         .mount(&server)
         .await;
     Mock::given(method("GET"))
         .and(path("/api/email-lists/list-1/subscribers"))
         .and(query_param("filter[email]", "missing@example.com"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(page(vec![], 1, None)))
+        .respond_with(ResponseTemplate::new(200).set_body_json(page(&[], 1, None)))
         .expect(1)
         .mount(&server)
         .await;
@@ -385,10 +388,10 @@ async fn rejects_foreign_and_outside_api_pagination_before_sending_credentials()
         format!("{}/mailcoach/api/../admin", server.uri()),
         "https://user:secret@example.com/api/campaigns".into(),
     ] {
-        let page: Page<Campaign> = serde_json::from_value(page(vec![], 1, Some(&link))).unwrap();
+        let page: Page<Campaign> = serde_json::from_value(page(&[], 1, Some(&link))).unwrap();
         assert!(matches!(
             client.next_page(&page).await,
-            Err(Error::InvalidInput(_))
+            Err(Error::InvalidApiUrl)
         ));
     }
     assert!(server.received_requests().await.unwrap().is_empty());
@@ -403,7 +406,7 @@ async fn accepts_root_relative_and_api_relative_pagination_links() {
     Mock::given(path("/mailcoach/api/campaigns"))
         .and(query_param("page", "2"))
         .respond_with(ResponseTemplate::new(200).set_body_json(page(
-            vec![campaign("next", "Next")],
+            &[campaign("next", "Next")],
             2,
             None,
         )))
@@ -411,7 +414,7 @@ async fn accepts_root_relative_and_api_relative_pagination_links() {
         .mount(&server)
         .await;
     for link in ["/mailcoach/api/campaigns?page=2", "campaigns?page=2"] {
-        let page: Page<Campaign> = serde_json::from_value(page(vec![], 1, Some(link))).unwrap();
+        let page: Page<Campaign> = serde_json::from_value(page(&[], 1, Some(link))).unwrap();
         assert_eq!(
             client.next_page(&page).await.unwrap().unwrap().data[0].uuid,
             "next"
@@ -492,15 +495,27 @@ fn normalizes_hosted_and_self_hosted_urls_without_exposing_the_token() {
     ] {
         assert!(matches!(
             Mailcoach::new("fixture-token", input),
-            Err(Error::InvalidInput(_))
+            Err(Error::Config(ConfigError::InvalidEndpoint))
         ));
     }
-    for token in ["", "  ", "bad\r\ntoken"] {
+    for (token, expected) in [
+        ("", ConfigError::MissingToken),
+        ("  ", ConfigError::MissingToken),
+        ("bad\r\ntoken", ConfigError::InvalidToken),
+    ] {
         assert!(matches!(
             Mailcoach::new(token, "https://example.com"),
-            Err(Error::InvalidInput(_))
+            Err(Error::Config(error)) if error == expected
         ));
     }
+}
+
+#[test]
+fn rejects_a_zero_timeout_without_contacting_mailcoach() {
+    assert!(matches!(
+        Mailcoach::with_timeout("fixture-token", "http://127.0.0.1:9", Duration::ZERO),
+        Err(Error::Config(ConfigError::InvalidTimeout))
+    ));
 }
 
 #[tokio::test]
@@ -526,7 +541,7 @@ async fn encodes_identifiers_as_single_path_segments_and_rejects_dot_segments() 
     for uuid in ["", " ", ".", ".."] {
         assert!(matches!(
             client.campaign(uuid).await,
-            Err(Error::InvalidInput(_))
+            Err(Error::InvalidIdentifier)
         ));
     }
 }

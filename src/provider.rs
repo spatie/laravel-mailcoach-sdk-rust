@@ -25,15 +25,16 @@ impl fmt::Debug for MailcoachConfig {
 
 /// Registers a lazily constructed singleton [`Mailcoach`] in the framework container.
 ///
-/// Defaults read `MAILCOACH_API_TOKEN` and `MAILCOACH_ENDPOINT`. Application config
+/// Defaults read `MAILCOACH_API_TOKEN` and `MAILCOACH_API_ENDPOINT`. Application config
 /// can replace [`MailcoachConfig`] before registration. Invalid settings fail on
 /// service resolution rather than producing an unusable client.
+#[must_use]
 pub fn service_provider() -> impl ServiceProvider {
     Package::new("mailcoach-sdk")
         .config(|config, env| {
             config.set(MailcoachConfig {
                 api_token: env.get("MAILCOACH_API_TOKEN").unwrap_or_default(),
-                endpoint: env.get("MAILCOACH_ENDPOINT").unwrap_or_default(),
+                endpoint: env.get("MAILCOACH_API_ENDPOINT").unwrap_or_default(),
             });
         })
         .register(|app| {

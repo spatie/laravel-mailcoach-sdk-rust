@@ -73,7 +73,9 @@ async fn environment_defaults_are_loaded_and_application_binding_can_override_th
     let endpoint = server.uri();
     let app = laravel::Application::configure()
         .with_env("MAILCOACH_API_TOKEN", "env-token")
-        .with_env("MAILCOACH_ENDPOINT", &endpoint)
+        .with_env("MAILCOACH_API_ENDPOINT", &endpoint)
+        .with_env("MAILCOACH_TOKEN", "mailer-only-token")
+        .with_env("MAILCOACH_DOMAIN", "mailer.example.test")
         .with_providers(|providers| {
             providers.add(service_provider());
         })
@@ -87,7 +89,43 @@ async fn environment_defaults_are_loaded_and_application_binding_can_override_th
         app.config().section::<MailcoachConfig>().api_token,
         "env-token"
     );
+    assert_eq!(
+        app.config().section::<MailcoachConfig>().endpoint,
+        server.uri()
+    );
     let client: Arc<Mailcoach> = app.resolve::<Mailcoach>().await.into();
     assert_eq!(client.endpoint(), format!("{}/custom/api/", server.uri()));
     assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[laravel::test]
+async fn provider_uses_sdk_credentials_and_endpoint_for_requests() {
+    let server = MockServer::start().await;
+    Mock::given(path("/api/campaigns/environment"))
+        .and(header("authorization", "Bearer sdk-env-token"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "data": {"uuid": "environment", "name": "From environment", "status": "draft"}
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let app = laravel::Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .replace_env(laravel::config::Env::from_iter([
+            ("MAILCOACH_API_TOKEN", "sdk-env-token"),
+            ("MAILCOACH_API_ENDPOINT", server.uri().as_str()),
+            ("MAILCOACH_TOKEN", "mailer-only-token"),
+            ("MAILCOACH_DOMAIN", "mailer.example.test"),
+            ("MAILCOACH_ENDPOINT", "http://127.0.0.1:9/obsolete"),
+        ]))
+        .with_providers(|providers| {
+            providers.add(service_provider());
+        })
+        .create();
+
+    let client = app.resolve::<Mailcoach>().await;
+    assert_eq!(
+        client.campaign("environment").await.unwrap().uuid,
+        "environment"
+    );
 }

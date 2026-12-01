@@ -30,7 +30,12 @@ let app = laravel::Application::configure()
 # example();
 ```
 
-Set `MAILCOACH_API_TOKEN` and `MAILCOACH_ENDPOINT` in your application environment. The endpoint accepts an installation root or an API base ending in `/api`. Application config callbacks can replace the provider defaults:
+Set the SDK environment variables:
+
+- `MAILCOACH_API_TOKEN`: API bearer token.
+- `MAILCOACH_API_ENDPOINT`: installation root or API base ending in `/api`.
+
+The mailer's `MAILCOACH_TOKEN` and `MAILCOACH_DOMAIN` are never read by the SDK. Application config callbacks can replace the provider defaults:
 
 ```rust
 # #[cfg(feature = "laravel")]

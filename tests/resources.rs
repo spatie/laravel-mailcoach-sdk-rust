@@ -399,7 +399,7 @@ async fn previous_page_preserves_query_and_rejects_foreign_links() {
     page.links.prev = Some("https://example.com/api/templates".into());
     assert!(matches!(
         client.previous_page(&page).await,
-        Err(spatie_mailcoach_sdk::Error::InvalidInput(_))
+        Err(spatie_mailcoach_sdk::Error::InvalidApiUrl)
     ));
 }
 
@@ -467,11 +467,11 @@ async fn custom_endpoints_cover_all_verbs_and_preserve_json_scalars_and_text() {
         client
             .post("https://example.com/api/custom", &json!({}))
             .await,
-        Err(spatie_mailcoach_sdk::Error::InvalidInput(_))
+        Err(spatie_mailcoach_sdk::Error::InvalidApiUrl)
     ));
     assert!(matches!(
         client.get("../admin").await,
-        Err(spatie_mailcoach_sdk::Error::InvalidInput(_))
+        Err(spatie_mailcoach_sdk::Error::InvalidApiUrl)
     ));
     assert_eq!(server.received_requests().await.unwrap().len(), 7);
 }

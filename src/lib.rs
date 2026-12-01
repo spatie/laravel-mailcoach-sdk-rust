@@ -18,7 +18,7 @@ mod transport;
 #[cfg(feature = "laravel")]
 mod provider;
 
-pub use error::{ApiError, ApiErrorKind, Error};
+pub use error::{ApiError, ApiErrorKind, ConfigError, Error};
 pub use models::*;
 #[cfg(feature = "laravel")]
 pub use provider::{MailcoachConfig, service_provider};
@@ -35,11 +35,19 @@ pub struct Mailcoach {
 
 impl Mailcoach {
     /// Validates configuration without making an HTTP request.
+    ///
+    /// # Errors
+    /// Returns [`Error::Config`] for an invalid token or endpoint, or [`Error::Transport`]
+    /// if the HTTP client cannot be initialized.
     pub fn new(api_token: &str, endpoint: &str) -> Result<Self, Error> {
         Self::with_timeout(api_token, endpoint, Duration::from_secs(30))
     }
 
     /// Constructs a client with a total timeout per HTTP request.
+    ///
+    /// # Errors
+    /// Returns [`Error::Config`] for an invalid token, endpoint or zero timeout,
+    /// or [`Error::Transport`] if the HTTP client cannot be initialized.
     pub fn with_timeout(api_token: &str, endpoint: &str, timeout: Duration) -> Result<Self, Error> {
         Ok(Self {
             transport: Transport::new(api_token, endpoint, timeout)?,
@@ -58,7 +66,7 @@ impl Mailcoach {
         options: &ListOptions,
     ) -> Result<Page<T>, Error> {
         let mut url = self.transport.url(path)?;
-        url.query_pairs_mut().extend_pairs(options.query());
+        options.append_query(&mut url);
         self.transport.json(Method::GET, url, None::<&()>).await
     }
 
@@ -88,6 +96,9 @@ impl Mailcoach {
 
     /// Fetches the next server link, preserving filters and ordering.
     /// Links outside the configured origin or API path are rejected before sending credentials.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for an unsafe link, failed request, API rejection or invalid response JSON.
     pub async fn next_page<T: DeserializeOwned>(
         &self,
         page: &Page<T>,
@@ -96,6 +107,9 @@ impl Mailcoach {
     }
 
     /// Fetches the previous server link with the same credential safety checks as the next page.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for an unsafe link, failed request, API rejection or invalid response JSON.
     pub async fn previous_page<T: DeserializeOwned>(
         &self,
         page: &Page<T>,

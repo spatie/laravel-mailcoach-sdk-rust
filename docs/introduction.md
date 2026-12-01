@@ -18,6 +18,6 @@ Construction validates configuration without contacting the installation. HTTP o
 
 The provider uses Laravel's native HTTP client, including HTTP fakes and tracing. Direct `new` and `with_timeout` clients remain standalone; disable default features to omit the framework dependency.
 
-Install [`spatie-laravel-mailcoach-sdk` 0.2.0 from crates.io](https://crates.io/crates/spatie-laravel-mailcoach-sdk).
+Install [`spatie-laravel-mailcoach-sdk` 0.1.1 from crates.io](https://crates.io/crates/spatie-laravel-mailcoach-sdk).
 
 Continue with [installation](installation-and-setup.md) and [usage](usage.md).

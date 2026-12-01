@@ -3,14 +3,14 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99 or newer. This package is not published to crates.io. Use a local path dependency:
+Requires Rust 1.99 or newer. Install version 0.1.0 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-mailcoach-sdk = { path = "../laravel-mailcoach-sdk-rust" }
+spatie-laravel-mailcoach-sdk = "0.1.0"
 ```
 
-HTTP operations need a Tokio runtime. The default `laravel` feature includes native framework registration and the package-tools crate pinned to a reviewed revision. Disable default features to use the client without framework integration. Both modes use the `spatie_mailcoach_sdk` import name. Public Git dependencies need no token. CI uses `SPATIE_GITHUB_TOKEN` for authenticated dependency reads only when configured.
+HTTP operations need a Tokio runtime. The default `laravel` feature includes native framework registration and package-tools 0.1.0 from crates.io. Disable default features to use the client without framework integration. Both modes use the `spatie_mailcoach_sdk` import name. No GitHub token is needed to install the dependencies.
 
 ## Register the service
 

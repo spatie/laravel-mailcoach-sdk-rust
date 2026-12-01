@@ -72,4 +72,4 @@ CI runs stable checks on Linux, macOS and Windows, and the MSRV and audit checks
 
 The HTTP tests start loopback fixture servers and check methods, paths, authentication, JSON payloads, pagination, errors and timeouts. Every resource endpoint has a loopback contract check. Provider tests use `#[laravel::test]` and check singleton resolution, isolated SDK environment defaults, application config, binding overrides and lazy errors. No real API credentials are needed and no production API requests are made.
 
-`publish = false` prevents publication. Registry package verification is not a delivery step for this Git-dependent crate; CI compiles and tests its source directly. CI can fetch the public package-tools dependency without credentials. When `SPATIE_GITHUB_TOKEN` is configured, it is used for authenticated dependency reads.
+Version 0.1.0 and package-tools 0.1.0 are published on crates.io. Run `cargo package --locked` to verify a local archive without publishing it. No GitHub token is needed to install the dependencies.

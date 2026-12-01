@@ -16,6 +16,6 @@ assert_eq!(client.endpoint(), "https://example.mailcoach.app/api/");
 
 Construction validates configuration without contacting the installation. HTTP operations are asynchronous and return typed errors. Unknown response fields remain available on resources through their `extra` map.
 
-Install this package from Git or a local checkout. It is not published to crates.io.
+Install [`spatie-laravel-mailcoach-sdk` 0.1.0 from crates.io](https://crates.io/crates/spatie-laravel-mailcoach-sdk).
 
 Continue with [installation](installation-and-setup.md) and [usage](usage.md).

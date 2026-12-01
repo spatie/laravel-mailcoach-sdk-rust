@@ -5,9 +5,15 @@ use std::collections::BTreeMap;
 /// Failure from configuring a client or communicating with Mailcoach.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// Invalid endpoint, token, identifier, or pagination URL.
-    #[error("invalid Mailcoach configuration or request: {0}")]
-    InvalidInput(&'static str),
+    /// The client settings are invalid.
+    #[error(transparent)]
+    Config(#[from] ConfigError),
+    /// A resource identifier is blank or a dot segment.
+    #[error("Mailcoach resource identifiers must not be blank or dot segments")]
+    InvalidIdentifier,
+    /// A custom endpoint or pagination link escapes the configured API base.
+    #[error("Mailcoach links must stay within the configured API origin and path")]
+    InvalidApiUrl,
     /// Connection, timeout, TLS, or response-body failure.
     #[error("Mailcoach transport failed: {0}")]
     Transport(#[from] reqwest::Error),
@@ -17,6 +23,25 @@ pub enum Error {
     /// A successful response did not match the expected JSON resource.
     #[error("invalid Mailcoach JSON response: {0}")]
     Decode(#[from] serde_json::Error),
+}
+
+/// Invalid Mailcoach client settings. Construction never contacts the API.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+pub enum ConfigError {
+    /// An API token is required.
+    #[error("the Mailcoach SDK needs a nonempty API token")]
+    MissingToken,
+    /// The API token cannot be sent in an HTTP header.
+    #[error("the Mailcoach API token contains invalid header characters")]
+    InvalidToken,
+    /// An absolute HTTP(S) URL without credentials, query, or fragment is required.
+    #[error(
+        "the Mailcoach SDK needs an absolute HTTP(S) endpoint without credentials, query, or fragment"
+    )]
+    InvalidEndpoint,
+    /// A timeout must be positive.
+    #[error("the Mailcoach SDK timeout must be greater than zero")]
+    InvalidTimeout,
 }
 
 /// Classification of an unsuccessful HTTP response.

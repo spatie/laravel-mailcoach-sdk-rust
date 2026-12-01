@@ -28,10 +28,7 @@ println!("{}", subscriber.uuid);
 ```rust,no_run
 # use spatie_mailcoach_sdk::{ListOptions, Mailcoach};
 # async fn example(client: &Mailcoach) -> Result<(), spatie_mailcoach_sdk::Error> {
-let options = ListOptions {
-    sort: Some("-sent".into()),
-    ..ListOptions::default().filter("status", "sent")
-};
+let options = ListOptions::default().sort("-sent").filter("status", "sent");
 let mut page = client.campaigns(&options).await?;
 
 loop {
@@ -47,6 +44,20 @@ loop {
 ```
 
 `ListOptions` accepts `page`, `per_page`, `sort`, and server filter names. Filters use the `filter[name]` convention and are URL-encoded once. Allowed filters and sorts depend on the endpoint and Mailcoach version. Unset values use server defaults.
+
+```rust
+use spatie_mailcoach_sdk::ListOptions;
+
+let options = ListOptions::default()
+    .page(2)
+    .per_page(25)
+    .sort("-sent")
+    .filter("status", "sent");
+# assert_eq!(options.page, Some(2));
+# assert_eq!(options.per_page, Some(25));
+# assert_eq!(options.sort.as_deref(), Some("-sent"));
+# assert_eq!(options.filters["status"], "sent");
+```
 
 `Page` exposes `data`, `links`, and `meta`. `next_page` and `previous_page` follow the server's absolute, root-relative, or API-base-relative navigation URL, preserving its query parameters. A missing link returns `None`. Links outside the configured origin or API path fail before credentials are sent. Fix a self-hosted installation's public URL configuration if it returns links on a different origin.
 
@@ -139,6 +150,9 @@ API errors retain their status, classification, message, field validation errors
 
 Connection and timeout failures use `Error::Transport`. Invalid successful JSON uses `Error::Decode`, rather than silently returning empty records. The SDK does not retry requests or follow redirects. If a write times out, its server-side outcome may be unknown. Do not retry a subscriber or draft creation blindly.
 
-Requests have a 30-second total timeout. Use `Mailcoach::with_timeout(token, endpoint, duration)` to change it. Cloning a client shares its connection pool.
+- Requests have a 30-second total timeout. Use `Mailcoach::with_timeout(token, endpoint, duration)` to change it. Zero is rejected at construction.
+- Match `Error::Config(ConfigError::MissingToken | ConfigError::InvalidToken | ConfigError::InvalidEndpoint | ConfigError::InvalidTimeout)` to handle configuration failures without parsing text.
+- Match `Error::InvalidIdentifier` for invalid resource identifiers and `Error::InvalidApiUrl` for unsafe links.
+- Cloning a client shares its connection pool.
 
 The HTTP examples compile but do not execute in doctests. The integration suite executes these workflows against synthetic local HTTP responses, never a production account.

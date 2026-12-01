@@ -4,6 +4,9 @@ use serde::Serialize;
 
 impl Mailcoach {
     /// Lists sent transactional mails.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for a failed request, API rejection or invalid response JSON.
     pub async fn transactional_mails(
         &self,
         options: &ListOptions,
@@ -11,11 +14,17 @@ impl Mailcoach {
         self.list(&["transactional-mails"], options).await
     }
     /// Fetches a sent transactional mail.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for an invalid UUID, failed request, API rejection or invalid response JSON.
     pub async fn transactional_mail(&self, uuid: &str) -> Result<TransactionalMail, Error> {
         self.resource(Method::GET, &["transactional-mails", uuid], None::<&()>)
             .await
     }
     /// Lists transactional templates.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for a failed request, API rejection or invalid response JSON.
     pub async fn transactional_mail_templates(
         &self,
         options: &ListOptions,
@@ -24,6 +33,9 @@ impl Mailcoach {
             .await
     }
     /// Fetches a transactional template.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for an invalid UUID, failed request, API rejection or invalid response JSON.
     pub async fn transactional_mail_template(
         &self,
         uuid: &str,
@@ -36,7 +48,10 @@ impl Mailcoach {
         .await
     }
     /// Sends a named transactional template. Attributes include `mail_name`, sender,
-    /// recipients, replacements, attachments, subject, cc, bcc, reply_to, fake and store.
+    /// recipients, replacements, attachments, subject, cc, bcc, `reply_to`, fake and store.
+    ///
+    /// # Errors
+    /// Returns an [`Error`] for invalid attributes, a failed request or API rejection.
     pub async fn send_transaction_mail(&self, attributes: &impl Serialize) -> Result<(), Error> {
         self.action(
             Method::POST,

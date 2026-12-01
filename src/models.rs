@@ -162,6 +162,27 @@ pub struct ListOptions {
 }
 
 impl ListOptions {
+    /// Select a one-based page number. Mailcoach validates the requested page.
+    #[must_use]
+    pub fn page(mut self, page: u64) -> Self {
+        self.page = Some(page);
+        self
+    }
+
+    /// Request a page size, subject to the installation's limits.
+    #[must_use]
+    pub fn per_page(mut self, per_page: u64) -> Self {
+        self.per_page = Some(per_page);
+        self
+    }
+
+    /// Order by a server sort expression, for example `-sent`.
+    #[must_use]
+    pub fn sort(mut self, sort: impl Into<String>) -> Self {
+        self.sort = Some(sort.into());
+        self
+    }
+
     /// Adds a server-side filter, encoding its value exactly once.
     #[must_use]
     pub fn filter(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
@@ -169,23 +190,20 @@ impl ListOptions {
         self
     }
 
-    pub(crate) fn query(&self) -> Vec<(String, String)> {
-        let mut query = Vec::new();
+    pub(crate) fn append_query(&self, url: &mut url::Url) {
+        let mut query = url.query_pairs_mut();
         if let Some(page) = self.page {
-            query.push(("page".into(), page.to_string()));
+            query.append_pair("page", &page.to_string());
         }
         if let Some(per_page) = self.per_page {
-            query.push(("per_page".into(), per_page.to_string()));
+            query.append_pair("per_page", &per_page.to_string());
         }
         if let Some(sort) = &self.sort {
-            query.push(("sort".into(), sort.clone()));
+            query.append_pair("sort", sort);
         }
-        query.extend(
-            self.filters
-                .iter()
-                .map(|(key, value)| (format!("filter[{key}]"), value.clone())),
-        );
-        query
+        for (key, value) in &self.filters {
+            query.append_pair(&format!("filter[{key}]"), value);
+        }
     }
 }
 

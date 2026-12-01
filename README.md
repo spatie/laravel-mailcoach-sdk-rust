@@ -57,9 +57,19 @@ Pass either an installation root or an API base ending in `/api`. Self-hosted su
 
 The default `laravel` feature supplies `MailcoachConfig` and `service_provider()` using native framework registration and the package-tools crate. Set `default-features = false` for the standalone client. The import remains `spatie_mailcoach_sdk`. See [installation](docs/installation-and-setup.md) and the [usage guide](docs/usage.md).
 
+Provider environment variables:
+
+- `MAILCOACH_API_TOKEN`: API bearer token.
+- `MAILCOACH_API_ENDPOINT`: installation root or API base URL.
+- The SDK never reads the mailer's `MAILCOACH_TOKEN` or `MAILCOACH_DOMAIN`.
+
 ## Failures and safety
 
-`Error` distinguishes invalid configuration, transport failures, invalid successful JSON, and HTTP API failures. `ApiError` retains the HTTP status, typed category, validation messages, original body, and `Retry-After` header. Bodies can contain personal data; do not log them indiscriminately.
+- `Error::Config(ConfigError)` distinguishes missing tokens, invalid header characters, invalid endpoints and zero timeouts without string matching.
+- `Error::InvalidIdentifier` rejects blank identifiers and dot segments.
+- `Error::InvalidApiUrl` rejects pagination and custom endpoint links outside the configured API base.
+- `Error::Transport`, `Error::Decode` and `Error::Api` separate connection failures, invalid successful JSON and HTTP rejection.
+- `ApiError` retains status, category, validation messages, body and `Retry-After`. Bodies can contain personal data; do not log them indiscriminately.
 
 Requests time out after 30 seconds by default. Redirects are not followed. Pagination links must stay on the configured origin and inside its API path. The SDK does not retry requests automatically. Creating a campaign only creates a draft. Sending requires an explicit `send`, `send_test`, or `send_transaction_mail` call.
 

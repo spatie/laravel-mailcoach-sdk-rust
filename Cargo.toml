@@ -3,11 +3,11 @@ name = "spatie-laravel-mailcoach-sdk"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.99"
-publish = false
 authors = ["Freek Van der Herten <freek@spatie.be>"]
 description = "Work with the Mailcoach API from Rust"
 license = "MIT"
 repository = "https://github.com/spatie/laravel-mailcoach-sdk-rust"
+documentation = "https://docs.rs/spatie-laravel-mailcoach-sdk"
 readme = "README.md"
 keywords = ["spatie", "mailcoach", "email"]
 categories = ["api-bindings", "web-programming::http-client"]
@@ -17,7 +17,7 @@ include = ["/src/", "/tests/*.rs", "/build.rs", "/docs/", "/README.md", "/LICENS
 name = "spatie_mailcoach_sdk"
 
 [dependencies]
-spatie-laravel-package-tools = { git = "https://github.com/spatie/laravel-package-tools-rust", rev = "f6bd3392e3376617a7835b898d9b4daeae54bf55", optional = true }
+spatie-laravel-package-tools = { version = "0.1.0", optional = true }
 laravel = { package = "laravel-rust", version = "=0.1.0", default-features = false, optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls"] }
 serde = { version = "1", features = ["derive"] }

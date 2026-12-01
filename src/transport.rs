@@ -8,8 +8,15 @@ use crate::{ApiError, ConfigError, Error};
 
 #[derive(Clone)]
 pub(crate) struct Transport {
-    client: Client,
+    client: HttpClient,
     base: Url,
+}
+
+#[derive(Clone)]
+enum HttpClient {
+    Standalone(Client),
+    #[cfg(feature = "laravel")]
+    Laravel(Box<laravel::http::client::PendingRequest>),
 }
 
 impl fmt::Debug for Transport {
@@ -22,6 +29,55 @@ impl fmt::Debug for Transport {
 
 impl Transport {
     pub fn new(api_token: &str, endpoint: &str, timeout: Duration) -> Result<Self, Error> {
+        let (base, headers) = Self::configuration(api_token, endpoint, timeout)?;
+        let client = Client::builder()
+            .default_headers(headers)
+            .user_agent(concat!(
+                env!("CARGO_PKG_NAME"),
+                "/",
+                env!("CARGO_PKG_VERSION")
+            ))
+            .timeout(timeout)
+            .redirect(reqwest::redirect::Policy::none())
+            .retry(reqwest::retry::never())
+            .build()?;
+        Ok(Self {
+            client: HttpClient::Standalone(client),
+            base,
+        })
+    }
+
+    #[cfg(feature = "laravel")]
+    pub fn laravel(api_token: &str, endpoint: &str, timeout: Duration) -> Result<Self, Error> {
+        use laravel::http::client::{Client, reqwest};
+
+        let (base, _) = Self::configuration(api_token, endpoint, timeout)?;
+        let client = Client::new()
+            .timeout(timeout)
+            .user_agent(concat!(
+                env!("CARGO_PKG_NAME"),
+                "/",
+                env!("CARGO_PKG_VERSION")
+            ))
+            .configure_transport(|transport| {
+                transport
+                    .redirect(reqwest::redirect::Policy::none())
+                    .retry(reqwest::retry::never())
+            })
+            .base_url(base.as_str())
+            .token(api_token)
+            .header("Accept", "application/json");
+        Ok(Self {
+            client: HttpClient::Laravel(Box::new(client)),
+            base,
+        })
+    }
+
+    fn configuration(
+        api_token: &str,
+        endpoint: &str,
+        timeout: Duration,
+    ) -> Result<(Url, header::HeaderMap), Error> {
         if timeout.is_zero() {
             return Err(ConfigError::InvalidTimeout.into());
         }
@@ -55,19 +111,7 @@ impl Transport {
             header::ACCEPT,
             header::HeaderValue::from_static("application/json"),
         );
-        let client = Client::builder()
-            .default_headers(headers)
-            .user_agent(concat!(
-                env!("CARGO_PKG_NAME"),
-                "/",
-                env!("CARGO_PKG_VERSION")
-            ))
-            .timeout(timeout)
-            // A redirect must not change a write's meaning or forward credentials.
-            .redirect(reqwest::redirect::Policy::none())
-            .retry(reqwest::retry::never())
-            .build()?;
-        Ok(Self { client, base })
+        Ok((base, headers))
     }
 
     pub fn endpoint(&self) -> &str {
@@ -128,18 +172,36 @@ impl Transport {
         url: Url,
         body: Option<&impl Serialize>,
     ) -> Result<Vec<u8>, Error> {
-        let mut request = self.client.request(method, url);
-        if let Some(body) = body {
-            request = request.json(body);
-        }
-        let response = request.send().await?;
-        let status = response.status();
-        let retry_after = response
-            .headers()
-            .get(header::RETRY_AFTER)
-            .and_then(|value| value.to_str().ok())
-            .map(str::to_owned);
-        let bytes = response.bytes().await?.to_vec();
+        let (status, retry_after, bytes) = match &self.client {
+            HttpClient::Standalone(client) => {
+                let mut request = client.request(method, url);
+                if let Some(body) = body {
+                    request = request.json(body);
+                }
+                let response = request.send().await?;
+                let status = response.status();
+                let retry_after = response
+                    .headers()
+                    .get(header::RETRY_AFTER)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned);
+                let bytes = response.bytes().await?.to_vec();
+                (status, retry_after, bytes)
+            }
+            #[cfg(feature = "laravel")]
+            HttpClient::Laravel(client) => {
+                let mut request = client.request(method, url.as_str());
+                if let Some(body) = body {
+                    request = request.json(body);
+                }
+                let response = request.send().await.map_err(Error::LaravelTransport)?;
+                (
+                    response.status(),
+                    response.header("retry-after").map(str::to_owned),
+                    response.bytes().to_vec(),
+                )
+            }
+        };
         if !status.is_success() {
             return Err(
                 Box::new(ApiError::from_response(status.as_u16(), retry_after, bytes)).into(),

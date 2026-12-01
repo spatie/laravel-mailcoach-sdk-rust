@@ -2,7 +2,14 @@
 
 All notable changes to `spatie-laravel-mailcoach-sdk` will be documented in this file.
 
-## Unreleased
+## 0.2.0 - 2026-12-01
+
+- Add `Mailcoach::with_laravel` and use its dedicated native HTTP client in the provider, including Laravel HTTP fakes, logging and tracing.
+- Keep `new`, `with_timeout` and no-default-features builds standalone. Native requests require an application scope and return `Error::LaravelTransport` on transport failures.
+- Preserve API error bodies, timeouts, endpoint customization and single-attempt writes without redirects.
+- Add native fake and loopback coverage for reads, sends, failures, redirects and timeouts.
+
+## 0.1.0
 
 - Read SDK endpoints from `MAILCOACH_API_ENDPOINT`, not `MAILCOACH_ENDPOINT`, independently of mailer credentials.
 - Replace `Error::InvalidInput(&str)` with `Error::Config(ConfigError)`, `Error::InvalidIdentifier` and `Error::InvalidApiUrl`. Zero request timeouts are rejected at construction.

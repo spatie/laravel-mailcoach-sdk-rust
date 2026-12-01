@@ -3,11 +3,11 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99 or newer. Install version 0.1.0 from crates.io:
+Requires Rust 1.99 or newer. Install version 0.2.0 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-mailcoach-sdk = "0.1.0"
+spatie-laravel-mailcoach-sdk = "0.2.0"
 ```
 
 HTTP operations need a Tokio runtime. The default `laravel` feature includes native framework registration and package-tools 0.1.0 from crates.io. Disable default features to use the client without framework integration. Both modes use the `spatie_mailcoach_sdk` import name. No GitHub token is needed to install the dependencies.
@@ -57,7 +57,16 @@ let app = laravel::Application::configure()
 # example();
 ```
 
-The provider creates one shared client on first resolution. Controllers and jobs can receive `laravel::container::Inject<Mailcoach>`. Resolving invalid configuration returns a framework error; it does not create a dummy client or send an HTTP request.
+The provider creates one shared native HTTP client on first resolution. Controllers and jobs can receive `laravel::container::Inject<Mailcoach>`. Resolving invalid configuration returns a framework error; it does not create a dummy client or send an HTTP request.
+
+The provider's client sends inside a Laravel request, command or `app.scope(...)`, using native HTTP fakes, redacted logging and tracing. For direct construction with a custom timeout, use `Mailcoach::with_laravel(token, endpoint, duration)`. Its dedicated pool disables redirects and all transport retries, including on writes. Application-wide HTTP client hooks do not change it.
+
+`Mailcoach::new` and `Mailcoach::with_timeout` remain standalone Reqwest clients even when the `laravel` feature is enabled. They do not need an application scope and are not intercepted by native fakes. Disable default features to omit Laravel entirely:
+
+```toml
+[dependencies]
+spatie-laravel-mailcoach-sdk = { version = "0.2.0", default-features = false }
+```
 
 Applications can replace the client using `.with_services(|services| { services.instance(custom_client); })`. Application bindings take precedence over the provider. The SDK defines no database models or queue jobs, and does not select a queue or database connection.
 

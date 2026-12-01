@@ -17,6 +17,10 @@ pub enum Error {
     /// Connection, timeout, TLS, or response-body failure.
     #[error("Mailcoach transport failed: {0}")]
     Transport(#[from] reqwest::Error),
+    /// Native HTTP connection, timeout, or request construction failure.
+    #[cfg(feature = "laravel")]
+    #[error("Mailcoach native transport failed: {0}")]
+    LaravelTransport(#[source] laravel::http::client::Error),
     /// The server returned a non-success HTTP status.
     #[error(transparent)]
     Api(#[from] Box<ApiError>),

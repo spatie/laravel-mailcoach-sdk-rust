@@ -3,11 +3,11 @@ title: Installation
 weight: 3
 ---
 
-Requires Rust 1.99 or newer. Install version 0.1.2 from crates.io:
+Requires Rust 1.99 or newer. Install version 0.1.3 from crates.io:
 
 ```toml
 [dependencies]
-spatie-laravel-mailcoach-sdk = "0.1.2"
+spatie-laravel-mailcoach-sdk = "0.1.3"
 ```
 
 HTTP operations need a Tokio runtime. The default `laravel` feature includes native framework registration and package-tools from crates.io. Disable default features to use the client without framework integration. Both modes use the `spatie_mailcoach_sdk` import name. No GitHub token is needed to install the dependencies.
@@ -75,7 +75,7 @@ The provider's client sends inside a Laravel request, command or `app.scope(...)
 
 ```toml
 [dependencies]
-spatie-laravel-mailcoach-sdk = { version = "0.1.2", default-features = false }
+spatie-laravel-mailcoach-sdk = { version = "0.1.3", default-features = false }
 ```
 
 Applications can replace the client using `.with_services(|services| { services.instance(custom_client); })`. Application bindings take precedence over the provider. The SDK defines no database models or queue jobs, and does not select a queue or database connection.

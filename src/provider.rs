@@ -30,7 +30,7 @@ impl fmt::Debug for MailcoachConfig {
 /// service resolution rather than producing an unusable client.
 #[must_use]
 pub fn service_provider() -> impl ServiceProvider {
-    Package::new("mailcoach-sdk")
+    Package::<MailcoachConfig>::new("mailcoach-sdk")
         .config(|config, env| {
             config.set(MailcoachConfig {
                 api_token: env.get("MAILCOACH_API_TOKEN").unwrap_or_default(),
